@@ -259,6 +259,12 @@ async function boot() {
     return;
   }
   const cams = groupStreams(names);
+  // Auto layout: near-square grid (4 cams -> 2 per row, 5-9 -> 3 per row)
+  const maxCols = Math.max(1, Math.ceil(Math.sqrt(cams.length)));
+  grid.style.setProperty('--max-cols', maxCols);
+  grid.style.setProperty('--rows', Math.max(1, Math.ceil(cams.length / maxCols)));
+  const setBarH = () => document.documentElement.style.setProperty('--bar-h', $('.bar').offsetHeight + 'px');
+  setBarH(); addEventListener('resize', setBarH);
   $('#empty').hidden = cams.length > 0;
   cams.forEach(c => grid.appendChild(buildTile(c)));
 

@@ -52,8 +52,23 @@ body {
 
 /* ---------- grid ---------- */
 .grid {
-  display: grid; gap: 10px; padding: 12px 16px 24px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  /* Auto layout: at most --max-cols columns (set from the camera count: 4 cams -> 2x2),
+     each at least 420px wide, collapsing to fewer columns on narrow screens. */
+  --max-cols: 2;
+  --gap: 10px;
+  display: grid; gap: var(--gap); padding: 12px 16px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(
+    max(min(100%, 420px), calc((100% - (var(--max-cols) - 1) * var(--gap)) / var(--max-cols))),
+    1fr));
+}
+/* Auto: also cap the grid width so every row of 16:9 tiles fits on screen without scrolling */
+.grid[data-cols="auto"] {
+  --rows: 2;
+  --avail-h: calc(100dvh - var(--bar-h, 50px) - 36px);
+  max-width: calc(
+    var(--max-cols) * (var(--avail-h) - (var(--rows) - 1) * var(--gap)) / var(--rows) * 16 / 9
+    + (var(--max-cols) - 1) * var(--gap) + 32px);
+  margin: 0 auto;
 }
 .grid[data-cols="1"] { grid-template-columns: 1fr; }
 .grid[data-cols="2"] { grid-template-columns: repeat(2, 1fr); }
