@@ -41,6 +41,15 @@ body {
 }
 .seg button[aria-pressed="true"] { background: var(--line); color: var(--text); }
 
+.signout { margin: 0; }
+.signout[hidden] { display: none; }
+.signout button {
+  appearance: none; font: inherit; font-size: 12px; cursor: pointer;
+  padding: 5px 12px; border-radius: 8px;
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+}
+.signout button:hover { color: var(--text); border-color: var(--muted); }
+
 /* ---------- grid ---------- */
 .grid {
   display: grid; gap: 10px; padding: 12px 16px 24px;

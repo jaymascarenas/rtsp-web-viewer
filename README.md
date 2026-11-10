@@ -33,7 +33,7 @@ Allow incoming connections if macOS asks about `go2rtc`.
 ## 3. Watch
 - On this Mac: <http://localhost:1984/>
 - Other devices at home / anywhere on Tailscale: `http://<mac-tailscale-name-or-100.x-ip>:1984/` — sign in once,
-  stays signed in for 30 days on that device. Sign out: `/logout`. 5 wrong attempts lock that device out for 5 minutes.
+  stays signed in for 30 days on that device. **Sign out** button in the top bar (not shown on the Mac itself, which never needs a login). 5 wrong attempts lock that device out for 5 minutes.
 - Grid uses SD streams; click/tap a camera for HD. `Esc` closes. 🔇 toggles sound, 📷 saves a JPEG.
 - Tip: in Safari on iPhone, Share → *Add to Home Screen* for an app-like icon.
 

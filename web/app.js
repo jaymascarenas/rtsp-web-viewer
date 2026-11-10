@@ -240,6 +240,12 @@ const clock = $('#clock');
 const tick = () => clock.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
 tick(); setInterval(tick, 1000);
 
+/* ---------- sign out (only shown on devices that had to sign in) ---------- */
+fetch('session', {cache: 'no-store'})
+  .then(r => r.ok ? r.json() : null)
+  .then(s => { if (s?.canSignOut) $('#signout').hidden = false; })
+  .catch(() => {});
+
 /* ---------- boot ---------- */
 async function boot() {
   let names = [];

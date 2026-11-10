@@ -164,13 +164,19 @@ const server = http.createServer(async (req, res) => {
     console.log(`[gateway] failed login from ${ip}`);
     return loginPage(res, 'Wrong username or password.', 401);
   }
-  if (url.pathname === '/logout') {
+  // POST only, so a stray link or prefetch can't sign you out
+  if (url.pathname === '/logout' && req.method === 'POST') {
     res.writeHead(303, {'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`, 'Location': './'});
     return res.end();
   }
   if (!authorized(req)) {
     if (url.pathname.startsWith('/api/')) { res.writeHead(401, {'Content-Type': 'text/plain'}); return res.end('Unauthorized'); }
     return loginPage(res);
+  }
+  // Lets the page know whether this device signed in (the Mac itself never has to, so no sign-out there)
+  if (url.pathname === '/session') {
+    res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+    return res.end(JSON.stringify({canSignOut: !isLoopback(req)}));
   }
   proxyHTTP(req, res);
 });
