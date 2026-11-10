@@ -1,0 +1,21 @@
+# Reference for hand-editing go2rtc.yaml (scripts/setup.sh generates the real one).
+# Naming: <camera>_hd (stream1) and <camera>_sd (stream2). The page groups them automatically;
+# "front_door" shows as "Front Door". URL-encode special characters in passwords (@ -> %40, etc).
+streams:
+  front_door_hd: rtsp://CAMUSER:CAMPASS@192.168.1.50:554/stream1
+  front_door_sd: rtsp://CAMUSER:CAMPASS@192.168.1.50:554/stream2
+
+api:
+  listen: "127.0.0.1:1985"  # local only; gateway/server.mjs serves :1984 with the sign-in page
+  static_dir: "./web"
+  # viewer login lives in auth.json (scripts/set-login.sh), not here
+
+webrtc:
+  listen: ":8555"
+  candidates:
+    - 192.168.1.10:8555     # this Mac's LAN IP
+    - 100.x.y.z:8555        # this Mac's Tailscale IP
+    - stun:8555
+
+rtsp:
+  listen: ""

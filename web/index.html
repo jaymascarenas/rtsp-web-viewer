@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Tapo Viewer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Cameras</h1>
+    <div class="bar-right">
+      <span id="clock" class="clock"></span>
+      <div class="seg" role="group" aria-label="Columns">
+        <button data-cols="auto" title="Auto layout">Auto</button>
+        <button data-cols="1" title="1 column">1</button>
+        <button data-cols="2" title="2 columns">2</button>
+        <button data-cols="3" title="3 columns">3</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="grid" class="grid" data-cols="auto"></main>
+  <p id="empty" class="empty" hidden>No cameras found. Add cameras with <code>scripts/setup.sh</code>, then restart with <code>scripts/start.sh</code>.</p>
+
+  <div id="focus" class="focus" hidden>
+    <div class="focus-stage"></div>
+    <div class="focus-bar">
+      <span class="focus-title"></span>
+      <span class="badge focus-mode"></span>
+      <span class="spacer"></span>
+      <button class="icon" data-act="mute" title="Toggle sound">🔇</button>
+      <button class="icon" data-act="snap" title="Save snapshot">📷</button>
+      <button class="icon" data-act="full" title="Fullscreen">⛶</button>
+      <button class="icon" data-act="close" title="Close (Esc)">✕</button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
