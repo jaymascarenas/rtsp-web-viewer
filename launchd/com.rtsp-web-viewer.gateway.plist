@@ -2,17 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.tapo-viewer.go2rtc</string>
+  <key>Label</key><string>com.rtsp-web-viewer.gateway</string>
   <key>ProgramArguments</key>
   <array>
-    <string>__ROOT__/bin/go2rtc</string>
-    <string>-config</string>
-    <string>__ROOT__/go2rtc.yaml</string>
+    <string>__NODE__</string>
+    <string>__ROOT__/gateway/server.mjs</string>
   </array>
   <key>WorkingDirectory</key><string>__ROOT__</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>__ROOT__/logs/go2rtc.log</string>
-  <key>StandardErrorPath</key><string>__ROOT__/logs/go2rtc.log</string>
+  <key>StandardOutPath</key><string>__ROOT__/logs/gateway.log</string>
+  <key>StandardErrorPath</key><string>__ROOT__/logs/gateway.log</string>
 </dict>
 </plist>

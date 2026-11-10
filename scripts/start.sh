@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ -f "$ROOT/auth.json"   ]] || { echo "No auth.json yet — run scripts/set-login.sh first."; exit 1; }
 NODE="$(command -v node)" || { echo "node not found in PATH"; exit 1; }
 mkdir -p "$ROOT/logs" "$HOME/Library/LaunchAgents"
-for LABEL in com.tapo-viewer.go2rtc com.tapo-viewer.gateway; do
+for LABEL in com.rtsp-web-viewer.go2rtc com.rtsp-web-viewer.gateway; do
   DEST="$HOME/Library/LaunchAgents/$LABEL.plist"
   sed -e "s#__ROOT__#$ROOT#g" -e "s#__NODE__#$NODE#g" "$ROOT/launchd/$LABEL.plist" > "$DEST"
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
