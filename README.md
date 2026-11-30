@@ -39,6 +39,8 @@ Allow incoming connections if macOS asks about `go2rtc`.
 
 ## Managing
 - Add/remove a camera: edit `go2rtc.yaml` (see `go2rtc.example.yaml`) or re-run `scripts/setup.sh`, then `scripts/start.sh`.
+- Reorder cameras: prefix stream names in `go2rtc.yaml` with a number (`1_garage_cam_hd`, `1_garage_cam_sd`, `2_…`),
+  then `scripts/start.sh`. The number sets the order and isn't shown on the page; unnumbered cameras sort alphabetically after numbered ones.
 - Change the viewer login (phone / Tailscale): `scripts/set-login.sh` — signs out all devices; the Mac itself never asks
 - Stop and remove the login agent: `scripts/stop.sh`
 - Logs: `logs/go2rtc.log`, `logs/gateway.log` (failed sign-ins are logged here). go2rtc's own admin UI is not exposed separately; stream status is at `/api/streams`.

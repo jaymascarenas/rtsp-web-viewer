@@ -98,13 +98,14 @@ const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
 };
-const prettify = id => id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+// A leading "<number>_" on a stream name sets display order and is hidden from the label.
+const prettify = id => id.replace(/^\d+_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const wsURL = src => 'api/ws?src=' + encodeURIComponent(src);
 
 /** Groups go2rtc streams "<id>_hd"/"<id>_sd" into cameras. A stream without suffix is used for both. */
 function groupStreams(names) {
   const cams = new Map();
-  for (const n of names.sort()) {
+  for (const n of names.sort((a, b) => a.localeCompare(b, undefined, {numeric: true}))) { // 2_ before 10_
     const m = n.match(/^(.*)_(hd|sd)$/);
     const id = m ? m[1] : n;
     const cam = cams.get(id) || {id, name: prettify(id)};
