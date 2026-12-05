@@ -1,9 +1,27 @@
 # rtsp-web-viewer
 
-Live multi-camera web viewer for RTSP cameras (built and tested with TP-Link Tapo) running on a Mac,
-with remote access over Tailscale.
+A self-hosted, browser-based live view for your home IP cameras. A Mac on your network pulls each
+camera's RTSP stream once and shows them all in one grid, on any phone, tablet or computer, with
+~0.5 s latency, behind its own sign-in page. No cloud account and no app to install.
+
+Built and tested with TP-Link Tapo cameras; any camera with an RTSP stream works (see
+[Other cameras](#other-cameras)). Remote access is meant to go over [Tailscale](https://tailscale.com),
+not the open internet.
+
+**Features**
+- Auto-sized grid of all cameras (SD streams); click or tap one for full-screen HD
+- WebRTC for low latency, with automatic fallback to MSE/HLS
+- Sign-in gateway with 30-day sessions that works on iOS Safari, plus lockout after failed attempts
+- Survives flaky Wi-Fi cameras: tolerant timeouts and automatic reconnects
+- Per-camera sound toggle and JPEG snapshots, saved from the browser
+- Runs in the background and at every login via launchd
+
+**Requirements:** macOS (Apple silicon or Intel), Node 18+, Python 3. Linux and Windows aren't supported yet:
+the background services use launchd and the installer fetches the macOS go2rtc build.
+
+## How it works
 [go2rtc](https://github.com/AlexxIT/go2rtc) (`bin/go2rtc`, v1.9.15) pulls each camera's RTSP stream once and
-re-serves it to the browser as WebRTC (~0.5 s latency), falling back to MSE/HLS.
+re-serves it to the browser as WebRTC, falling back to MSE/HLS.
 
 ```
 phone / browser ──:1984──▶ gateway/server.mjs (sign-in page + session cookie)
@@ -14,6 +32,8 @@ The gateway exists because go2rtc only offers HTTP Basic auth, which iOS Safari 
 video WebSockets (the sign-in prompt keeps coming back).
 
 ## 1. Prepare each camera (Tapo app)
+Using another brand? Skip to [Other cameras](#other-cameras).
+
 1. Camera → ⚙︎ Settings → **Advanced Settings → Camera Account**. Create a username + password (6–32 chars).
    This is *not* your TP-Link cloud login.
 2. Find the camera IP (Settings → Device Info) and give it a **DHCP reservation** in your router so it never changes.
@@ -22,9 +42,8 @@ video WebSockets (the sign-in prompt keeps coming back).
 Stream paths: `stream1` = HD, `stream2` = SD (dual-lens second lens: `stream6` / `stream7`).
 
 ## 2. Configure & start
-Requires macOS, Node 18+ and Python 3.
 ```sh
-scripts/install-go2rtc.sh   # downloads the pinned go2rtc binary into bin/
+scripts/install-go2rtc.sh   # downloads the pinned go2rtc binary into bin/ and verifies its SHA-256
 scripts/setup.sh     # asks for viewer login + each camera; writes go2rtc.yaml + auth.json (chmod 600)
 scripts/start.sh     # installs login agents so go2rtc + the gateway run now and at every login
 ```
@@ -36,6 +55,20 @@ Allow incoming connections if macOS asks about `go2rtc`.
   stays signed in for 30 days on that device. **Sign out** button in the top bar (not shown on the Mac itself, which never needs a login). 5 wrong attempts lock that device out for 5 minutes.
 - Grid uses SD streams; click/tap a camera for HD. `Esc` closes. 🔇 toggles sound, 📷 saves a JPEG.
 - Tip: in Safari on iPhone, Share → *Add to Home Screen* for an app-like icon.
+
+## Other cameras
+`scripts/setup.sh` only knows Tapo stream paths, but the viewer shows any stream go2rtc can read. Copy
+`go2rtc.example.yaml` to `go2rtc.yaml`, `chmod 600` it, add your cameras, set the viewer login with
+`scripts/set-login.sh`, then run `scripts/start.sh`. Name each camera's streams `<name>_hd` (main stream) and
+`<name>_sd` (substream); a stream without a suffix is used for both. Common RTSP paths (check your camera's
+manual; ports and paths vary by model and firmware):
+
+| Brand | Main stream (`_hd`) | Substream (`_sd`) |
+|---|---|---|
+| TP-Link Tapo | `/stream1` | `/stream2` |
+| Hikvision | `/Streaming/Channels/101` | `/Streaming/Channels/102` |
+| Dahua / Amcrest | `/cam/realmonitor?channel=1&subtype=0` | `/cam/realmonitor?channel=1&subtype=1` |
+| Reolink | `/h264Preview_01_main` | `/h264Preview_01_sub` |
 
 ## Managing
 - Add/remove a camera: edit `go2rtc.yaml` (see `go2rtc.example.yaml`) or re-run `scripts/setup.sh`, then `scripts/start.sh`.
@@ -61,6 +94,8 @@ Allow incoming connections if macOS asks about `go2rtc`.
   but other apps (NVR, VLC) also count against the limit.
 
 ## Security
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 `go2rtc.yaml` holds camera passwords; `auth.json` holds the viewer login as a salted scrypt hash (both git-ignored,
 mode 600). go2rtc's API listens on 127.0.0.1 only, so everything from other devices goes through the sign-in gateway. Nothing is exposed to the public internet; remote
 access is only via your Tailscale tailnet. Don't port-forward 1984/8555 on your router (the page is plain HTTP).
