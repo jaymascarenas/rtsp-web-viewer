@@ -6,7 +6,8 @@ streams:
   front_door_sd: rtsp://CAMUSER:CAMPASS@192.168.1.50:554/stream2
 
 api:
-  listen: "127.0.0.1:1985"  # local only; gateway/server.mjs serves :1984 with the sign-in page
+  listen: ""                  # no TCP port: browsers can't reach go2rtc's admin API at all
+  unix_listen: "go2rtc.sock"  # gateway/server.mjs serves :1984 with the sign-in page and talks to this
   static_dir: "./web"
   # viewer login lives in auth.json (scripts/set-login.sh), not here
 

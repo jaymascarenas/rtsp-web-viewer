@@ -9,6 +9,7 @@ auth.json
 bin/
 
 # --- Runtime output ---
+go2rtc.sock
 logs/
 *.log
 

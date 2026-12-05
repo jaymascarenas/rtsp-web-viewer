@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Tapo Viewer login gateway.
-// Sits in front of go2rtc (which listens only on 127.0.0.1) and replaces HTTP Basic auth with a
-// normal sign-in page + session cookie. Basic auth doesn't work reliably on iOS Safari because the
+// Sits in front of go2rtc (whose API listens only on a unix socket, unreachable from browsers) and
+// replaces HTTP Basic auth with a normal sign-in page + session cookie. It forwards only what the
+// viewer page needs; go2rtc's admin API (config, restart, adding streams…) is never reachable. Basic auth doesn't work reliably on iOS Safari because the
 // credentials aren't re-sent on the WebSocket connections the video players open.
 //
 //   node gateway/server.js                 run the gateway
@@ -18,7 +19,9 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const AUTH_FILE = path.join(ROOT, 'auth.json');
 const LISTEN_PORT = Number(process.env.GATEWAY_PORT || 1984);
-const UPSTREAM = {host: '127.0.0.1', port: Number(process.env.GO2RTC_PORT || 1985)};
+// go2rtc's api.unix_listen, relative to ROOT (macOS caps socket paths at 104 bytes, so stay relative)
+process.chdir(ROOT);
+const UPSTREAM = {socketPath: process.env.GO2RTC_SOCKET || 'go2rtc.sock'};
 const COOKIE = 'tapo_session';
 const SESSION_DAYS = 30;
 
@@ -75,8 +78,53 @@ function validSession(req) {
   const want = Buffer.from(sign(exp)); const got = Buffer.from(sig);
   return want.length === got.length && crypto.timingSafeEqual(want, got);
 }
-const isLoopback = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+// The Mac itself skips sign-in, but only when the browser is really talking to localhost: checking the
+// Host header too stops DNS rebinding (attacker.example re-pointed at 127.0.0.1) from getting in.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const hostName = h => { try { return new URL('http://' + h).hostname; } catch { return ''; } };
+const isLoopback = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+  && LOCAL_HOSTS.has(hostName(req.headers.host || ''));
 const authorized = req => isLoopback(req) || validSession(req);
+
+/* ---------- cross-site request blocking ---------- */
+// Rejects requests another website makes from this browser (CSRF): a mismatched Origin header, or
+// Fetch Metadata saying cross-site for anything but following a link to the page.
+function crossSite(req) {
+  const origin = req.headers.origin;
+  if (origin !== undefined) {
+    try { if (new URL(origin).host !== req.headers.host) return true; } catch { return true; }
+  }
+  return req.headers['sec-fetch-site'] === 'cross-site' && req.headers['sec-fetch-mode'] !== 'navigate';
+}
+
+/* ---------- what the viewer may reach ---------- */
+const STATIC_FILES = new Set(['/', '/index.html', '/app.js', '/video-rtc.js', '/style.css']);
+const isRead = req => req.method === 'GET' || req.method === 'HEAD';
+
+// Stream names only. go2rtc's /api/streams also returns each source URL, i.e. camera passwords.
+function upstreamStreams() {
+  return new Promise((resolve, reject) => {
+    http.get({...UPSTREAM, path: '/api/streams'}, r => {
+      let data = '';
+      r.on('data', c => { data += c; });
+      r.on('end', () => { try { resolve(Object.keys(JSON.parse(data))); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+let namesCache = {at: 0, names: null};
+async function streamNames() {
+  if (!namesCache.names || Date.now() - namesCache.at > 5000) namesCache = {at: Date.now(), names: await upstreamStreams()};
+  return namesCache.names;
+}
+
+// The player's WebSocket: only /api/ws?src=<an existing stream>, nothing else (no dst= publishing,
+// no ad-hoc sources).
+async function wsAllowed(url) {
+  if (url.pathname !== '/api/ws') return false;
+  const keys = [...url.searchParams.keys()];
+  if (keys.length !== 1 || keys[0] !== 'src') return false;
+  try { return (await streamNames()).includes(url.searchParams.get('src')); } catch { return false; }
+}
 
 /* ---------- brute-force throttle ---------- */
 const failures = new Map(); // ip -> {count, until}
@@ -131,7 +179,7 @@ function proxyHTTP(req, res) {
 }
 
 function proxyUpgrade(req, socket, head) {
-  const up = net.connect(UPSTREAM.port, UPSTREAM.host, () => {
+  const up = net.connect(UPSTREAM.socketPath, () => {
     let raw = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
     for (let i = 0; i < req.rawHeaders.length; i += 2) raw += `${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}\r\n`;
     up.write(raw + '\r\n');
@@ -147,6 +195,8 @@ function proxyUpgrade(req, socket, head) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const ip = req.socket.remoteAddress;
+
+  if (crossSite(req)) { res.writeHead(403, {'Content-Type': 'text/plain'}); return res.end('Forbidden'); }
 
   if (url.pathname === '/login' && req.method === 'POST') {
     if (throttled(ip)) return loginPage(res, 'Too many attempts. Try again in a few minutes.', 429);
@@ -178,15 +228,28 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
     return res.end(JSON.stringify({canSignOut: !isLoopback(req)}));
   }
-  proxyHTTP(req, res);
+  if (url.pathname === '/api/streams' && isRead(req)) {
+    try {
+      const names = await upstreamStreams();
+      res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+      return res.end(JSON.stringify(Object.fromEntries(names.map(n => [n, {}]))));
+    } catch {
+      res.writeHead(502, {'Content-Type': 'text/plain'}); return res.end('go2rtc is not reachable');
+    }
+  }
+  // Static page files, plus HLS playlists/segments (the player's fallback on older iOS)
+  if (isRead(req) && (STATIC_FILES.has(url.pathname) || url.pathname.startsWith('/api/hls/'))) return proxyHTTP(req, res);
+  res.writeHead(url.pathname.startsWith('/api/') ? 403 : 404, {'Content-Type': 'text/plain'});
+  res.end(url.pathname.startsWith('/api/') ? 'Forbidden' : 'Not found');
 });
 
-server.on('upgrade', (req, socket, head) => {
-  if (!authorized(req)) {
-    socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
-    return;
-  }
+server.on('upgrade', async (req, socket, head) => {
+  const deny = (code, text) => socket.end(`HTTP/1.1 ${code} ${text}\r\nConnection: close\r\n\r\n`);
+  socket.on('error', () => {});
+  if (crossSite(req)) return deny(403, 'Forbidden');
+  if (!authorized(req)) return deny(401, 'Unauthorized');
+  if (!(await wsAllowed(new URL(req.url, 'http://x')))) return deny(403, 'Forbidden');
   proxyUpgrade(req, socket, head);
 });
 
-server.listen(LISTEN_PORT, () => console.log(`[gateway] listening on :${LISTEN_PORT} -> go2rtc ${UPSTREAM.host}:${UPSTREAM.port}`));
+server.listen(LISTEN_PORT, () => console.log(`[gateway] listening on :${LISTEN_PORT} -> go2rtc unix:${UPSTREAM.socketPath}`));

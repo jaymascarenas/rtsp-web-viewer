@@ -65,7 +65,8 @@ cat > "$CFG" <<EOF
 streams:
 ${STREAMS}
 api:
-  listen: "127.0.0.1:1985"   # local only; the login gateway (gateway/server.mjs) serves :1984
+  listen: ""                   # no TCP port: browsers can't reach go2rtc's admin API at all
+  unix_listen: "go2rtc.sock"   # the login gateway (gateway/server.mjs) serves :1984 and talks to this
   static_dir: "./web"
 
 webrtc:

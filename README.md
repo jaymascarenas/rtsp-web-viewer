@@ -25,7 +25,7 @@ re-serves it to the browser as WebRTC, falling back to MSE/HLS.
 
 ```
 phone / browser ──:1984──▶ gateway/server.mjs (sign-in page + session cookie)
-                                 └──▶ go2rtc 127.0.0.1:1985 (local only) ──RTSP──▶ cameras
+                                 └──▶ go2rtc (unix socket go2rtc.sock) ──RTSP──▶ cameras
           ◀════ WebRTC video, UDP/TCP :8555 directly from go2rtc ════
 ```
 The gateway exists because go2rtc only offers HTTP Basic auth, which iOS Safari doesn't re-send on the
@@ -76,7 +76,8 @@ manual; ports and paths vary by model and firmware):
   then `scripts/start.sh`. The number sets the order and isn't shown on the page; unnumbered cameras sort alphabetically after numbered ones.
 - Change the viewer login (phone / Tailscale): `scripts/set-login.sh` — signs out all devices; the Mac itself never asks
 - Stop and remove the login agent: `scripts/stop.sh`
-- Logs: `logs/go2rtc.log`, `logs/gateway.log` (failed sign-ins are logged here). go2rtc's own admin UI is not exposed separately; stream status is at `/api/streams`.
+- Logs: `logs/go2rtc.log`, `logs/gateway.log` (failed sign-ins are logged here). go2rtc's admin API isn't reachable from any browser; check stream status with
+  `curl --unix-socket go2rtc.sock http://localhost/api/streams` (output includes camera passwords).
 
 ## Troubleshooting
 - **Tile shows an error / "401"**: wrong Camera Account credentials, or special characters not URL-encoded.
@@ -97,7 +98,10 @@ manual; ports and paths vary by model and firmware):
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 `go2rtc.yaml` holds camera passwords; `auth.json` holds the viewer login as a salted scrypt hash (both git-ignored,
-mode 600). go2rtc's API listens on 127.0.0.1 only, so everything from other devices goes through the sign-in gateway. Nothing is exposed to the public internet; remote
+mode 600). go2rtc's API listens only on a unix socket (`go2rtc.sock`), which browsers can't reach, so everything
+goes through the sign-in gateway. The gateway forwards only what the viewer needs (the page, stream names
+and the video WebSocket for existing streams), rejects requests made by other websites, and only skips
+sign-in for browsers on the Mac itself that are really talking to `localhost`. Nothing is exposed to the public internet; remote
 access is only via your Tailscale tailnet. Don't port-forward 1984/8555 on your router (the page is plain HTTP).
 
 ## Credits

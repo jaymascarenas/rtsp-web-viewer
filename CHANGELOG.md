@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.1] - 2026-12-05
+### Security
+- Fixed: any website open in a browser on the Mac could rewrite go2rtc's config and restart it, which
+  runs arbitrary commands (`exec:` sources). The gateway now forwards only what the viewer needs, rejects
+  cross-site requests (Origin / Fetch Metadata), and go2rtc's API moved from `127.0.0.1:1985` to a unix
+  socket that browsers can't reach.
+- Fixed: DNS rebinding could get past the "the Mac itself doesn't need to sign in" rule. That rule now
+  also requires the `Host` header to be `localhost` / `127.0.0.1` / `[::1]`.
+- `/api/streams` returns stream names only; it previously included camera RTSP URLs with passwords.
+- The video WebSocket only accepts `src=<existing stream>` (no ad-hoc sources or `dst=` publishing).
+
+### Upgrading
+`git pull && scripts/start.sh`. `start.sh` switches an existing `go2rtc.yaml` to the unix socket
+automatically (keeping a backup). Hand-edited configs: replace `listen: "127.0.0.1:1985"` under `api:`
+with `listen: ""` and `unix_listen: "go2rtc.sock"`.
+
 ## [1.0.0] - 2026-12-05
 First public release.
 
@@ -15,4 +31,5 @@ First public release.
 - Runs at login via launchd (`com.rtsp-web-viewer.*`)
 - `install-go2rtc.sh` verifies the go2rtc download's SHA-256 before installing
 
+[1.0.1]: https://github.com/jaymascarenas/rtsp-web-viewer/releases/tag/v1.0.1
 [1.0.0]: https://github.com/jaymascarenas/rtsp-web-viewer/releases/tag/v1.0.0

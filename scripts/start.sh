@@ -6,6 +6,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ -f "$ROOT/go2rtc.yaml" ]] || { echo "No go2rtc.yaml yet — run scripts/setup.sh first."; exit 1; }
 [[ -f "$ROOT/auth.json"   ]] || { echo "No auth.json yet — run scripts/set-login.sh first."; exit 1; }
 NODE="$(command -v node)" || { echo "node not found in PATH"; exit 1; }
+
+# v1.0.1: go2rtc's API moved from 127.0.0.1:1985 to a unix socket so web pages can't reach it.
+if grep -qE '^[[:space:]]+listen:[[:space:]]*"127\.0\.0\.1:1985"' "$ROOT/go2rtc.yaml"; then
+  BAK="$ROOT/go2rtc.yaml.bak-$(date +%Y%m%d-%H%M%S)"
+  cp -p "$ROOT/go2rtc.yaml" "$BAK"
+  sed -E -i '' 's|^([[:space:]]+)listen:[[:space:]]*"127\.0\.0\.1:1985".*$|\1listen: ""                   # no TCP port: browsers cannot reach the API\
+\1unix_listen: "go2rtc.sock"   # the login gateway talks to this|' "$ROOT/go2rtc.yaml"
+  echo "Updated go2rtc.yaml: API now on a unix socket (backup: $BAK)"
+fi
 mkdir -p "$ROOT/logs" "$HOME/Library/LaunchAgents"
 for LABEL in com.rtsp-web-viewer.go2rtc com.rtsp-web-viewer.gateway; do
   DEST="$HOME/Library/LaunchAgents/$LABEL.plist"
