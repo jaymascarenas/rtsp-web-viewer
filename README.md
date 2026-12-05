@@ -67,3 +67,6 @@ access is only via your Tailscale tailnet. Don't port-forward 1984/8555 on your 
 
 ## Credits
 - [go2rtc](https://github.com/AlexxIT/go2rtc) by AlexxIT (MIT). `web/video-rtc.js` is vendored unchanged from go2rtc v1.9.15.
+
+## License
+MIT — see [LICENSE](LICENSE). `web/video-rtc.js` remains under go2rtc's MIT license (© 2022 Alexey Khit).

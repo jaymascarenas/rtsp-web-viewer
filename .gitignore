@@ -3,7 +3,7 @@
 go2rtc.yaml
 # viewer login hash + session secret (scripts/set-login.sh)
 auth.json
-*.bak
+*.bak*
 
 # --- Downloaded binaries (scripts/install-go2rtc.sh) ---
 bin/
