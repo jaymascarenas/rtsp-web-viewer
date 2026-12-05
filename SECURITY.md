@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, and what an attacker could do with 
 I can and credit you in the fix unless you'd rather stay anonymous.
 
 ## Scope
-In scope: the sign-in gateway (`gateway/server.mjs`), the web viewer (`web/`, except the vendored
+In scope: the sign-in gateway (`gateway/`, including Tailscale mode's identity handling), the web viewer (`web/`, except the vendored
 `web/video-rtc.js`) and the setup scripts (`scripts/`), for example an auth bypass, session forgery, or
 credentials being written somewhere other than the git-ignored, mode-600 `go2rtc.yaml` / `auth.json`.
 

@@ -18,9 +18,11 @@ TS_IP="$( (tailscale ip -4 2>/dev/null || /Applications/Tailscale.app/Contents/M
 echo "Detected LAN IP: ${LAN_IP:-none}   Tailscale IP: ${TS_IP:-none}"
 
 echo
-echo "Viewer login (protects the page when opened from another device / over Tailscale)."
+echo "Viewer account (for signing in from other devices; add more later with scripts/users.sh)."
 read -r -p "  Viewer username: " VUSER
-read -r -s -p "  Viewer password: " VPASS; echo
+read -r -s -p "  Viewer password (8+ characters): " VPASS; echo
+[[ "$VUSER" =~ ^[A-Za-z0-9._@+-]{1,64}$ ]] || { echo "Username may use letters, digits and . _ @ + - only."; exit 1; }
+(( ${#VPASS} >= 8 )) || { echo "Password must be at least 8 characters."; exit 1; }
 
 echo
 echo "Tapo 'Camera Account' (Tapo app > camera > Settings > Advanced Settings > Camera Account)."
@@ -81,7 +83,8 @@ log:
 EOF
 chmod 600 "$CFG"
 printf '%s' "$(python3 -I -c 'import sys,json;print(json.dumps({"username":sys.argv[1],"password":sys.argv[2]}))' "$VUSER" "$VPASS")" \
-  | node "$ROOT/gateway/server.mjs" set-login
+  | node "$ROOT/gateway/admin.mjs" set-user
 echo
 echo "Wrote $CFG"
 echo "Next: scripts/start.sh  (then open http://localhost:1984/)"
+echo "Using Tailscale? scripts/tailscale-mode.sh on  switches to Tailscale sign-in with HTTPS (no passwords)."

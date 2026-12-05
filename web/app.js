@@ -244,7 +244,11 @@ tick(); setInterval(tick, 1000);
 /* ---------- sign out (only shown on devices that had to sign in) ---------- */
 fetch('session', {cache: 'no-store'})
   .then(r => r.ok ? r.json() : null)
-  .then(s => { if (s?.canSignOut) $('#signout').hidden = false; })
+  .then(s => {
+    if (!s?.canSignOut) return;
+    $('#signout').hidden = false;
+    $('#signout button').title = `Signed in as ${s.user}. Sign out of this device`;
+  })
   .catch(() => {});
 
 /* ---------- boot ---------- */
