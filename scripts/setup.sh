@@ -13,9 +13,8 @@ fi
 urlenc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$1"; }
 slug()   { echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+|_+$//g'; }
 
-LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
 TS_IP="$( (tailscale ip -4 2>/dev/null || /Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4 2>/dev/null) | head -1 || true)"
-echo "Detected LAN IP: ${LAN_IP:-none}   Tailscale IP: ${TS_IP:-none}"
+echo "Detected Tailscale IP: ${TS_IP:-none}"
 
 echo
 echo "Viewer account (for signing in from other devices; add more later with scripts/users.sh)."
@@ -56,8 +55,9 @@ done
 
 [[ -z "$STREAMS" ]] && { echo "No cameras entered; nothing written."; exit 1; }
 
+# go2rtc offers this Mac's current LAN addresses by itself, so none is written here (it would go
+# stale when the Mac's IP changes). The Tailscale IP is listed so remote devices can connect.
 CANDS=""
-[[ -n "$LAN_IP" ]] && CANDS+="    - ${LAN_IP}:8555"$'\n'
 [[ -n "$TS_IP"  ]] && CANDS+="    - ${TS_IP}:8555"$'\n'
 CANDS+="    - stun:8555"$'\n'
 

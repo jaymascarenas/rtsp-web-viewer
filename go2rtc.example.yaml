@@ -13,8 +13,7 @@ api:
 
 webrtc:
   listen: ":8555"
-  candidates:
-    - 192.168.1.10:8555     # this Mac's LAN IP
+  candidates:                 # LAN addresses are added automatically; don't list them here
     - 100.x.y.z:8555        # this Mac's Tailscale IP
     - stun:8555
 
